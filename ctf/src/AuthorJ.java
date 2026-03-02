@@ -37,4 +37,41 @@ public class AuthorJ {
         return sb.toString();
     }
 
+    static String inverseTransform(byte[] out) {
+    if (out == null || out.length != Verifier.N) {
+        throw new IllegalArgumentException("out must have length " + Verifier.N);
+    }
+
+    // Build inverse S-box: invSbox[ Sbox[idx] ] = idx
+    int[] invSbox = new int[256];
+    java.util.Arrays.fill(invSbox, -1);
+    for (int idx = 0; idx < Verifier.Sbox.length; idx++) {
+        invSbox[Verifier.Sbox[idx] & 0xFF] = idx;
+    }
+
+    StringBuilder myst = new StringBuilder(Verifier.N);
+
+    for (int i = 0; i < Verifier.N; i++) {
+        // Forward was: out[P[i]] = b
+        int b = out[Verifier.P[i]] & 0xFF;
+
+        // Undo XOR mask (XOR is its own inverse)
+        b ^= Verifier.mask(i);
+
+        // Undo nibble swap (it’s its own inverse)
+        b = Verifier.nibbleSwap(b);
+
+        // Undo S-box substitution
+        int idx = invSbox[b];
+        if (idx < 0 || idx >= Verifier.alph.length()) {
+            throw new IllegalStateException("No valid inverse for byte " + b + " at position " + i);
+        }
+
+        // Map back to character
+        myst.append(Verifier.alph.charAt(idx));
+    }
+
+    return myst.toString();
+}
+
 }

@@ -60,6 +60,43 @@ public final class Verifier {
         return map;
     }
 
+    static String inverseTransform(byte[] out) {
+    if (out == null || out.length != N) {
+        throw new IllegalArgumentException("out must have length " + N);
+    }
+
+    // Build inverse S-box: invSbox[ Sbox[idx] ] = idx
+    int[] invSbox = new int[256];
+    java.util.Arrays.fill(invSbox, -1);
+    for (int idx = 0; idx < Sbox.length; idx++) {
+        invSbox[Sbox[idx] & 0xFF] = idx;
+    }
+
+    StringBuilder myst = new StringBuilder(N);
+
+    for (int i = 0; i < N; i++) {
+        // Forward was: out[P[i]] = b
+        int b = out[P[i]] & 0xFF;
+
+        // Undo XOR mask (XOR is its own inverse)
+        b ^= mask(i);
+
+        // Undo nibble swap (it’s its own inverse)
+        b = nibbleSwap(b);
+
+        // Undo S-box substitution
+        int idx = invSbox[b];
+        if (idx < 0 || idx >= alph.length()) {
+            throw new IllegalStateException("No valid inverse for byte " + b + " at position " + i);
+        }
+
+        // Map back to character
+        myst.append(alph.charAt(idx));
+    }
+
+    return myst.toString();
+}
+
     static int nibbleSwap(int x){
         x &= 0XFF;
         return((x & 0xF0) >>> 4 | (x & 0x0F) << 4);
